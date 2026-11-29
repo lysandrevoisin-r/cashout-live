@@ -1,0 +1,487 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delirium — Admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+
+<style>
+:root{--bg:#0a0a0a;--surface:#111;--card:#161616;--border:#252525;--fg:#fff;--muted:#555;--green:#1db954;--red:#ff3b3b;--gold:#f5c842;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:.7em 1em;background:var(--surface);border-bottom:1px solid var(--border)}
+.logo{font-family:'Bebas Neue',Impact,sans-serif;font-size:1.5rem;letter-spacing:.1em;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-right:.8em}
+.conn{flex-shrink:0}
+.conn{font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.conn.ok{color:var(--green)}.conn.err{color:var(--red)}
+
+/* tabs */
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface)}
+.tab{flex:1;padding:.75em;text-align:center;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;-webkit-tap-highlight-color:transparent}
+.tab.active{color:var(--fg);border-bottom-color:var(--green)}
+
+.page{padding:1em;max-width:540px;margin:0 auto}
+.panel{display:none}.panel.active{display:flex;flex-direction:column;gap:1em}
+.label{font-size:.65rem;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin-bottom:.4em}
+
+/* crash panel */
+.drink-row{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.85em 1em;display:flex;align-items:center;gap:.8em;margin-bottom:.5em;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.drink-row.sel{border-color:var(--red);background:rgba(255,59,59,.08)}
+.drink-row.crashed-row{border-color:rgba(255,59,59,.3)}
+.chk{width:22px;height:22px;border-radius:5px;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.drink-row.sel .chk{background:var(--red);border-color:var(--red)}
+.chk-mark{display:none;color:#fff;font-size:14px;font-weight:700;line-height:1}
+.drink-row.sel .chk-mark{display:block}
+.drink-info{flex:1;min-width:0}
+.drink-name{font-weight:600;font-size:.95rem}
+.drink-prices{display:flex;gap:.6em;margin-top:.25em}
+.ptag{font-family:'JetBrains Mono',monospace;font-size:.72rem;padding:.1em .45em;border-radius:4px}
+.pnorm{background:rgba(255,255,255,.06);color:var(--muted)}
+.pcrash{background:rgba(255,59,59,.12);color:var(--red)}
+.badge-votes{font-size:.7rem;padding:.15em .45em;border-radius:4px;background:rgba(245,200,66,.15);color:var(--gold);margin-left:auto;flex-shrink:0;font-family:'JetBrains Mono',monospace;font-weight:700}
+.demand{background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.3);border-radius:10px;padding:.7em .9em;font-size:.85rem;color:var(--gold);margin-bottom:.6em}
+.demand[hidden]{display:none}
+.badge-crashed{font-size:.6rem;padding:.1em .4em;border-radius:4px;background:rgba(255,59,59,.2);color:var(--red);margin-left:auto;flex-shrink:0;font-family:'JetBrains Mono',monospace}
+
+.btn{width:100%;padding:1em;border:none;border-radius:12px;font-family:'Bebas Neue',Impact,sans-serif;font-size:1.4rem;letter-spacing:.15em;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.btn:active{opacity:.8}
+.btn-crash{background:var(--red);color:#fff}
+.btn-recover{background:var(--green);color:#000}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.status{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.8em 1em;font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--muted);min-height:2.5em}
+
+/* edit panel */
+.edit-row{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.85em 1em;display:flex;flex-direction:column;gap:.6em;margin-bottom:.6em}
+.edit-row-header{display:flex;align-items:center;justify-content:space-between}
+.edit-row-num{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted)}
+.btn-del{background:rgba(255,59,59,.15);color:var(--red);border:none;border-radius:6px;padding:.3em .7em;font-size:.75rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btn-del:active{opacity:.7}
+.fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5em}
+.field-group{display:flex;flex-direction:column;gap:.3em}
+.field-group label{font-size:.6rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.field-group input{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:.45em .6em;color:var(--fg);font-family:'JetBrains Mono',monospace;font-size:.85rem;width:100%}
+.field-group input:focus{outline:none;border-color:var(--green)}
+.field-name{grid-column:1/-1}
+.btn-add{background:rgba(29,185,84,.12);color:var(--green);border:1px solid rgba(29,185,84,.3);border-radius:10px;padding:.75em;font-size:.9rem;font-weight:600;cursor:pointer;width:100%;-webkit-tap-highlight-color:transparent}
+.btn-add:active{opacity:.7}
+.btn-save{background:var(--green);color:#000;border:none;border-radius:12px;padding:.85em;font-family:'Bebas Neue',Impact,sans-serif;font-size:1.3rem;letter-spacing:.15em;cursor:pointer;width:100%;-webkit-tap-highlight-color:transparent}
+.btn-save:active{opacity:.8}
+.dur{display:flex;flex-wrap:wrap;gap:.4em;align-items:center}
+.dur-label{font-size:.65rem;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;width:100%;margin-bottom:.1em}
+.dur button{flex:1;min-width:4.2em;background:var(--card);border:1px solid var(--border);color:var(--fg);border-radius:8px;padding:.6em .4em;font-family:'JetBrains Mono',monospace;font-size:.8rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dur button.on{border-color:var(--red);background:rgba(255,59,59,.12);color:#fff}
+.notice{background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.35);color:var(--gold);border-radius:10px;padding:.7em .9em;font-size:.82rem;line-height:1.4}
+.notice[hidden]{display:none}
+.na-tag{font-size:.6rem;padding:.1em .4em;border-radius:4px;background:rgba(29,185,84,.15);color:var(--green);font-family:'JetBrains Mono',monospace}
+.field-na{grid-column:1/-1;display:flex;align-items:center;gap:.5em;font-size:.8rem;color:#bbb}
+.field-na input{width:1.1em;height:1.1em;accent-color:var(--green)}
+#lock{position:fixed;inset:0;z-index:300;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:1.5em}
+#lock[hidden]{display:none}
+.lock-box{width:100%;max-width:320px;display:flex;flex-direction:column;gap:.9em;text-align:center}
+.lock-box h2{font-family:'Bebas Neue',Impact,sans-serif;font-size:2rem;letter-spacing:.1em;color:var(--green)}
+.lock-box input{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.8em;color:var(--fg);font-family:'JetBrains Mono',monospace;font-size:1.6rem;letter-spacing:.4em;text-align:center}
+.lock-box input:focus{outline:none;border-color:var(--green)}
+.lock-err{color:var(--red);font-size:.85rem;min-height:1.2em}
+#err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font-size:1.1rem;text-align:center;padding:2em;z-index:200}
+.tvlink{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);word-break:break-all}
+</style>
+
+<header>
+  <div class="logo" id="logo">CASH OUT</div>
+  <div class="conn" id="conn">CONNEXION...</div>
+</header>
+<div class="tabs">
+  <div class="tab active" data-tab="crash">CRASH</div>
+  <div class="tab" data-tab="edit">BOISSONS</div>
+</div>
+<div id="lock" hidden><form class="lock-box" id="lock-form">
+  <h2>CODE ADMIN</h2>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Code admin" placeholder="••••••">
+  <button class="btn btn-recover" type="submit">ENTRER</button>
+  <div class="lock-err" id="lock-err"></div>
+</form></div>
+<div class="page">
+
+  <!-- PANEL CRASH -->
+  <div class="panel active" id="panel-crash">
+    <div>
+      <div class="label">Selectionner les boissons a crasher</div>
+      <div class="demand" id="demand" hidden></div>
+      <div id="drink-list"></div>
+    </div>
+    <div class="dur" id="dur"><div class="dur-label">Durée du crash</div>
+      <button data-dur="60">1 min</button><button data-dur="120">2 min</button><button data-dur="180">3 min</button><button data-dur="300">5 min</button><button data-dur="0">Sans limite</button>
+    </div>
+    <div class="notice" id="notice" hidden></div>
+    <button class="btn btn-crash" id="btn-crash" disabled>CRASH !</button>
+    <button class="btn btn-recover" id="btn-recover" disabled>RETABLIR LES PRIX</button>
+    <div class="status" id="status">En attente...</div>
+  </div>
+
+  <!-- PANEL EDIT -->
+  <div class="panel" id="panel-edit">
+    <div class="label">Modifier les boissons</div>
+    <div id="edit-list"></div>
+    <button class="btn-add" id="btn-add">+ Ajouter une boisson</button>
+    <button class="btn-save" id="btn-save">ENREGISTRER</button>
+    <div class="status" id="status-edit"></div>
+  </div>
+
+</div>
+
+<script>
+var SUPA_URL = 'https://cbmxbbmgovecjtjvxwjm.supabase.co';
+var SUPA_KEY = 'sb_publishable_sxgrjKa7zjGa67uEMs9ZwA_VtzB1d5d';
+var params = new URLSearchParams(location.search);
+var CODE = (params.get('c') || 'delirium').replace(/[^a-zA-Z0-9]/g, '') || 'delirium';
+var BAR = params.get('bar') || 'Delirium Café';
+var TOPIC = 'cashout-' + CODE;
+var STORE = 'cashout-' + CODE;
+document.getElementById('logo').textContent = BAR.toUpperCase();
+document.title = BAR + ' — Admin Cash Out';
+if (false) {
+  var e = document.createElement('div'); e.id = 'err';
+  e.textContent = 'Lien incomplet : utilisez le lien admin fourni pour ce bar.';
+  document.body.appendChild(e);
+  throw new Error('code manquant');
+}
+
+// ---- CODE ADMIN ----
+var PIN_HASHES = { delirium: '56a432b5c396e0f1c6c26d5dba25aa689747ac95d0455e0e81f89841f5283444' };
+var PIN_HASH = PIN_HASHES[CODE] || params.get('k') || '';
+var UNLOCK_KEY = STORE + '-unlock', UNLOCK_MS = 12 * 3600 * 1000;
+function sha256hex(txt) {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)).then(function(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  });
+}
+function isUnlocked() { try { return Date.now() - (+localStorage.getItem(UNLOCK_KEY) || 0) < UNLOCK_MS; } catch (e) { return !!window._unl; } }
+if (PIN_HASH && !isUnlocked()) document.getElementById('lock').hidden = false;
+document.getElementById('lock-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+  var pin = document.getElementById('pin').value.trim();
+  sha256hex('cashout:' + CODE + ':' + pin).then(function(h) {
+    if (h === PIN_HASH) {
+      window._unl = true; try { localStorage.setItem(UNLOCK_KEY, String(Date.now())); } catch (er) {}
+      document.getElementById('lock').hidden = true;
+    } else { document.getElementById('lock-err').textContent = 'Code incorrect.'; document.getElementById('pin').value = ''; }
+  });
+});
+
+var drinks = loadDrinks();
+var selected = {};
+var voteCounts = {};
+var crashed  = {};
+loadCrashed();
+
+function defaultDrinks() {
+  return [
+    { id:'beer25',   name:'Biere pression 25cl', normal:3.00,  low:2.00  },
+    { id:'beer50',   name:'Biere pression 50cl', normal:5.00,  low:3.50  },
+    { id:'shot',     name:'Shot simple',          normal:2.50,  low:1.50  },
+    { id:'shotprem', name:'Shot premium',         normal:3.50,  low:2.50  },
+    { id:'cocktail', name:'Cocktail classique',   normal:7.00,  low:5.00  },
+    { id:'cocksign', name:'Cocktail signature',   normal:9.50,  low:7.00  },
+    { id:'soft',     name:'Eau / Soda',           normal:2.00,  low:1.50  },
+    { id:'vodka',    name:'Vodka 70cl',           normal:70.00, low:55.00 },
+    { id:'champ',    name:'Champagne',            normal:60.00, low:45.00 }
+  ];
+}
+
+function loadDrinks() {
+  try {
+    var s = localStorage.getItem(STORE + '-drinks');
+    if (s) return JSON.parse(s);
+  } catch(e) {}
+  return defaultDrinks();
+}
+
+function saveDrinks() {
+  try { localStorage.setItem(STORE + '-drinks', JSON.stringify(drinks)); } catch(e) {}
+}
+function saveCrashed() {
+  try { localStorage.setItem(STORE + '-crashed', JSON.stringify(crashed)); } catch(e) {}
+}
+function loadCrashed() {
+  try {
+    var a = JSON.parse(localStorage.getItem(STORE + '-crashed') || '{}');
+    if (Array.isArray(a)) a.forEach(function(id){ crashed[id] = { end: 0, price: null }; });
+    else crashed = a || {};
+  } catch(e) {}
+}
+function crashPriceOf(id) {
+  var c = crashed[id]; if (c && c.price != null) return c.price;
+  var d = drinks.filter(function(x){ return x.id === id; })[0]; return d ? d.low : 0;
+}
+function statePayload() {
+  var cp = {}, rem = {}, now = Date.now();
+  Object.keys(crashed).forEach(function(id){ cp[id] = crashPriceOf(id); rem[id] = crashed[id].end ? Math.max(0, crashed[id].end - now) : 0; });
+  return { drinks: withHigh(drinks), crashed: Object.keys(crashed), crashPrices: cp, remaining: rem };
+}
+function isNA(d) {
+  if (d.na === true || d.na === false) return d.na;
+  if (/eau[ -]de[ -]vie/i.test(d.name)) return false;
+  return /(^|[^a-z\u00e0-\u00ff])(eau|soda|soft|jus|sirop|sans alcool|coca|limonade|virgin|mocktail|th[e\u00e9]|caf[e\u00e9]|orangina|ice tea|perrier)(?![a-z\u00e0-\u00ff])/i.test(d.name);
+}
+function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+// Supabase — charge apres l'interface, pour qu'un CDN lent ne bloque pas les boutons
+var channel = null;
+function initSupabase() {
+  try {
+    var client = supabase.createClient(SUPA_URL, SUPA_KEY);
+    channel = client.channel(TOPIC, { config: { broadcast: { self: true } } });
+    channel.on('broadcast', { event: 'votes' }, function(m) {
+      voteCounts = (m.payload && m.payload.counts) || {};
+      var top = drinks.filter(function(d){ return voteCounts[d.id]; }).sort(function(a,b){ return voteCounts[b.id] - voteCounts[a.id]; }).slice(0, 3);
+      var el = document.getElementById('demand');
+      if (top.length) { el.hidden = false; el.textContent = 'Le public demande : ' + top.map(function(d){ return d.name + ' (' + voteCounts[d.id] + ')'; }).join(', '); }
+      else el.hidden = true;
+      buildList();
+    });
+    channel.on('broadcast', { event: 'hello' }, function() {
+      publish('state', statePayload());
+    });
+    channel.subscribe(function(s) {
+      var el = document.getElementById('conn');
+      if (s === 'SUBSCRIBED') {
+        el.textContent = 'CONNECTE'; el.className = 'conn ok';
+        publish('state', statePayload());
+      }
+      else if (s === 'CLOSED' || s === 'CHANNEL_ERROR') { el.textContent = 'ERREUR'; el.className = 'conn err'; }
+    });
+  } catch (e) { cdnFailed(); }
+}
+function cdnFailed() {
+  var el = document.getElementById('conn');
+  el.textContent = 'HORS LIGNE'; el.className = 'conn err';
+}
+
+function withHigh(list) {
+  return list.map(function(d) { return { id: d.id, name: d.name, normal: d.normal, low: d.low, na: isNA(d), high: d.high || Math.round(d.normal * 1.3 * 100) / 100 }; });
+}
+function publish(evt, data) {
+  if (!channel) return;
+  channel.send({ type:'broadcast', event:evt, payload:data });
+}
+
+// ---- TABS ----
+var lastTouch = 0;
+document.querySelector('.tabs').addEventListener('touchend', function(e) {
+  lastTouch = Date.now(); e.preventDefault();
+  var t = e.target.closest('[data-tab]');
+  if (t) switchTab(t.getAttribute('data-tab'));
+});
+document.querySelector('.tabs').addEventListener('click', function(e) {
+  if (Date.now() - lastTouch < 500) return;
+  var t = e.target.closest('[data-tab]');
+  if (t) switchTab(t.getAttribute('data-tab'));
+});
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-tab') === name); });
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.toggle('active', p.id === 'panel-' + name); });
+  if (name === 'edit') buildEditList();
+}
+
+// ---- CRASH PANEL ----
+function buildList() {
+  var list = document.getElementById('drink-list');
+  list.innerHTML = '';
+  for (var i = 0; i < drinks.length; i++) {
+    var d = drinks[i];
+    var isSel = !!selected[d.id], isCrashed = !!crashed[d.id];
+    var row = document.createElement('div');
+    row.className = 'drink-row' + (isSel ? ' sel' : '') + (isCrashed ? ' crashed-row' : '');
+    row.setAttribute('data-id', d.id);
+    row.innerHTML = '<div class="chk"><span class="chk-mark">&#10003;</span></div>'
+      + '<div class="drink-info"><div class="drink-name">' + d.name + (isNA(d) ? ' <span class="na-tag">SANS ALCOOL</span>' : '') + '</div>'
+      + '<div class="drink-prices">'
+      + '<span class="ptag pnorm">Normal ' + d.normal.toFixed(2) + '&euro;</span>'
+      + '<span class="ptag pcrash">Crash ' + d.low.toFixed(2) + '&euro;</span>'
+      + '</div></div>'
+      + (voteCounts[d.id] ? '<div class="badge-votes">&#128293; ' + voteCounts[d.id] + '</div>' : '')
+      + (isCrashed ? '<div class="badge-crashed" data-cd="' + d.id + '"' + (voteCounts[d.id] ? ' style="margin-left:.4em"' : '') + '>CRASH ' + fmtPrice(crashPriceOf(d.id)) + (crashed[d.id].end ? ' · ' + mmss(crashed[d.id].end - Date.now()) : '') + '</div>' : '');
+    list.appendChild(row);
+  }
+}
+
+function fmtPrice(n) { return (+n).toFixed(2) + '€'; }
+function updateButtons() {
+  document.getElementById('btn-crash').disabled   = Object.keys(selected).length === 0;
+  document.getElementById('btn-recover').disabled = Object.keys(crashed).length === 0;
+}
+
+function toggleDrink(id) {
+  if (selected[id]) { delete selected[id]; } else { selected[id] = true; }
+  buildList(); updateButtons();
+}
+
+// ---- DUREE ----
+var duration = 180;
+try { var sd = localStorage.getItem(STORE + '-dur'); if (sd !== null) duration = +sd; } catch (e) {}
+function paintDur() { Array.prototype.forEach.call(document.querySelectorAll('#dur [data-dur]'), function(b){ b.classList.toggle('on', +b.getAttribute('data-dur') === duration); }); }
+document.getElementById('dur').addEventListener('click', function(e) {
+  var b = e.target.closest('[data-dur]'); if (!b) return;
+  duration = +b.getAttribute('data-dur'); try { localStorage.setItem(STORE + '-dur', String(duration)); } catch (er) {}
+  paintDur();
+});
+paintDur();
+
+function byId(id) { return drinks.filter(function(x){ return x.id === id; })[0]; }
+function doCrash() {
+  var ids = Object.keys(selected).filter(byId);
+  if (!ids.length) return;
+  var prices = {}, notice = '';
+  ids.forEach(function(id){ prices[id] = byId(id).low; });
+  // Code de la sante publique, art. L3323-1 : pendant une baisse de prix sur l'alcool,
+  // les boissons sans alcool doivent aussi baisser, dans la meme proportion.
+  var alcohol = ids.filter(function(id){ return !isNA(byId(id)); });
+  if (alcohol.length) {
+    var cut = 0;
+    alcohol.forEach(function(id){ var d = byId(id); if (d.normal > 0) cut = Math.max(cut, (d.normal - d.low) / d.normal); });
+    var nas = drinks.filter(isNA), added = [];
+    if (!nas.length) notice = 'Attention : aucune boisson sans alcool dans la carte. La loi impose d\'en baisser une aussi pendant un crash sur l\'alcool. Ajoute-en une dans BOISSONS et coche « Sans alcool ».';
+    nas.forEach(function(d) {
+      var p = Math.min(d.low, Math.floor(d.normal * (1 - cut) * 10 + 1e-9) / 10);
+      if (prices[d.id] === undefined) added.push(d.name + ' à ' + fmtPrice(p));
+      prices[d.id] = Math.min(prices[d.id] === undefined ? p : prices[d.id], p);
+      if (ids.indexOf(d.id) < 0) ids.push(d.id);
+    });
+    if (added.length) notice = 'Ajouté automatiquement (obligation légale) : ' + added.join(', ') + '.';
+  }
+  var end = duration ? Date.now() + duration * 1000 : 0;
+  ids.forEach(function(id){ crashed[id] = { end: end, price: prices[id] }; });
+  publish('crash', { prices: prices, ids: ids, duration: duration * 1000 });
+  saveCrashed();
+  selected = {};
+  var n = document.getElementById('notice'); n.textContent = notice; n.hidden = !notice;
+  buildList(); updateButtons();
+  document.getElementById('status').textContent = 'CRASH envoyé — ' + new Date().toLocaleTimeString() + (duration ? ' — fin automatique dans ' + mmss(duration * 1000) : ' — sans limite');
+}
+
+function recoverIds(ids) {
+  var prices = {};
+  ids.forEach(function(id){ var d = byId(id); if (d) prices[id] = d.normal; delete crashed[id]; });
+  publish('recover', { prices: prices, ids: ids });
+  saveCrashed(); buildList(); updateButtons();
+}
+function doRecover() {
+  var prices = {};
+  for (var i = 0; i < drinks.length; i++) prices[drinks[i].id] = drinks[i].normal;
+  publish('recover', { prices: prices });
+  crashed = {}; selected = {};
+  saveCrashed();
+  document.getElementById('notice').hidden = true;
+  buildList(); updateButtons();
+  document.getElementById('status').textContent = 'Prix rétablis — ' + new Date().toLocaleTimeString();
+}
+// fin automatique des crashs + compte a rebours dans la liste
+setInterval(function() {
+  var now = Date.now(), done = Object.keys(crashed).filter(function(id){ return crashed[id].end && crashed[id].end <= now; });
+  if (done.length) {
+    recoverIds(done);
+    if (!Object.keys(crashed).length) document.getElementById('notice').hidden = true;
+    document.getElementById('status').textContent = 'Fin du crash, prix rétablis — ' + new Date().toLocaleTimeString();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cd]'), function(el) {
+    var id = el.getAttribute('data-cd'), c = crashed[id]; if (!c) return;
+    el.textContent = 'CRASH ' + fmtPrice(crashPriceOf(id)) + (c.end ? ' · ' + mmss(c.end - now) : '');
+  });
+}, 1000);
+
+var lt = 0;
+function addTapListener(el, fn) {
+  el.addEventListener('touchend', function(e){ lt = Date.now(); e.preventDefault(); fn(); });
+  el.addEventListener('click',    function(){ if (Date.now() - lt < 500) return; fn(); });
+}
+
+document.getElementById('drink-list').addEventListener('touchend', function(e) {
+  lt = Date.now(); e.preventDefault();
+  var row = e.target.closest('[data-id]');
+  if (row) toggleDrink(row.getAttribute('data-id'));
+});
+document.getElementById('drink-list').addEventListener('click', function(e) {
+  if (Date.now() - lt < 500) return;
+  var row = e.target.closest('[data-id]');
+  if (row) toggleDrink(row.getAttribute('data-id'));
+});
+addTapListener(document.getElementById('btn-crash'),   doCrash);
+addTapListener(document.getElementById('btn-recover'), doRecover);
+
+// ---- EDIT PANEL ----
+var editIdCounter = 1000;
+
+function newId() {
+  return 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36) + (editIdCounter++);
+}
+
+function buildEditList() {
+  var list = document.getElementById('edit-list');
+  list.innerHTML = '';
+  for (var i = 0; i < drinks.length; i++) {
+    list.appendChild(makeEditRow(drinks[i], i));
+  }
+}
+
+function makeEditRow(d, idx) {
+  var row = document.createElement('div');
+  row.className = 'edit-row';
+  row.setAttribute('data-idx', idx);
+  row.setAttribute('data-drink-id', d.id);
+  row.innerHTML =
+    '<div class="edit-row-header">'
+    + '<span class="edit-row-num">#' + (idx + 1) + '</span>'
+    + '<button class="btn-del" data-del="' + idx + '">Supprimer</button>'
+    + '</div>'
+    + '<div class="fields">'
+    + '<div class="field-group field-name"><label>Nom</label><input type="text" data-field="name" value="' + String(d.name).replace(/&/g,'&amp;').replace(/"/g,'&quot;') + '"></div>'
+    + '<div class="field-group"><label>Prix normal (&euro;)</label><input type="number" step="0.5" min="0" data-field="normal" value="' + d.normal.toFixed(2) + '"></div>'
+    + '<div class="field-group"><label>Prix crash (&euro;)</label><input type="number" step="0.5" min="0" data-field="low" value="' + d.low.toFixed(2) + '"></div>'
+    + '<label class="field-na"><input type="checkbox" data-field="na"' + (isNA(d) ? ' checked' : '') + '> Sans alcool</label>'
+    + '</div>';
+  return row;
+}
+
+document.getElementById('edit-list').addEventListener('click', function(e) {
+  var del = e.target.closest('[data-del]');
+  if (del) {
+    var idx = parseInt(del.getAttribute('data-del'));
+    drinks.splice(idx, 1);
+    buildEditList();
+  }
+});
+
+addTapListener(document.getElementById('btn-add'), function() {
+  drinks.push({ id: newId(), name: 'Nouvelle boisson', normal: 5.00, low: 3.00 });
+  buildEditList();
+  // scroll to bottom
+  var list = document.getElementById('edit-list');
+  list.lastChild && list.lastChild.scrollIntoView({ behavior:'smooth' });
+});
+
+addTapListener(document.getElementById('btn-save'), function() {
+  // lire directement les inputs dans l'ordre du DOM (pas par data-idx)
+  var rows = document.getElementById('edit-list').querySelectorAll('.edit-row');
+  var newDrinks = [];
+  for (var i = 0; i < rows.length; i++) {
+    var name   = rows[i].querySelector('[data-field="name"]').value.trim();
+    var normal = parseFloat(rows[i].querySelector('[data-field="normal"]').value) || 0;
+    var low    = parseFloat(rows[i].querySelector('[data-field="low"]').value) || 0;
+    var na     = rows[i].querySelector('[data-field="na"]').checked;
+    var existingId = rows[i].getAttribute('data-drink-id') || newId();
+    if (!name) continue;
+    newDrinks.push({ id: existingId, name: name, normal: normal, low: low, na: na, high: Math.round(normal * 1.3 * 100) / 100 });
+  }
+  drinks = newDrinks;
+  saveDrinks();
+  publish('drinks', { drinks: withHigh(drinks) });
+  selected = {}; crashed = {};
+  saveCrashed();
+  buildList(); updateButtons();
+  document.getElementById('status-edit').textContent = 'Enregistre et envoye a la TV — ' + new Date().toLocaleTimeString();
+  switchTab('crash');
+});
+
+buildList();
+updateButtons();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js" onload="initSupabase()" onerror="cdnFailed()"></script>
