@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cash Out — Nouveau bar</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root{--bg:#030605;--surface:#0a100d;--card:#0c1410;--border:#1b2a22;--fg:#eafff2;--muted:#6f8f7e;--green:#2bff88;--red:#ff3b4e;--gold:#ffd23f;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+header{padding:.8em 1em;background:var(--surface);border-bottom:1px solid var(--border)}
+.logo{font-family:'Bebas Neue',Impact,sans-serif;font-size:1.8rem;letter-spacing:.12em;color:var(--green)}
+.page{max-width:560px;margin:0 auto;padding-block:1.2em 2em;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:1em}
+h1{font-family:'Bebas Neue',Impact,sans-serif;font-size:2.2rem;letter-spacing:.05em}
+p{color:#b5cfc0;line-height:1.5;font-size:.92rem}
+label{font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.75em .8em;color:var(--fg);font-size:1rem;margin-top:.4em}
+input:focus{outline:none;border-color:var(--green)}
+button{border:none;border-radius:10px;padding:.85em 1em;font-family:'Bebas Neue',Impact,sans-serif;font-size:1.3rem;letter-spacing:.12em;cursor:pointer;background:var(--green);color:#000}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.out{display:flex;flex-direction:column;gap:.8em}
+.out[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1em;display:flex;flex-direction:column;gap:.55em}
+.card h2{font-size:.75rem;letter-spacing:.15em;text-transform:uppercase}
+.tv h2{color:var(--green)} .adm h2{color:var(--red)} .vote h2{color:var(--gold)} .pin h2{color:var(--red)}
+.url{font-family:'JetBrains Mono',monospace;font-size:.72rem;word-break:break-all;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:.6em;user-select:all}
+.pin-val{font-family:'JetBrains Mono',monospace;font-size:2rem;letter-spacing:.35em;color:#fff;user-select:all}
+.copy{font-family:'Inter',sans-serif;font-size:.85rem;font-weight:600;letter-spacing:0;padding:.55em .8em;background:#1a241f;color:var(--fg);border:1px solid var(--border);align-self:flex-start}
+.warn{font-size:.82rem;color:var(--gold);line-height:1.45}
+.summary{font-family:'JetBrains Mono',monospace;font-size:.75rem;white-space:pre-wrap;word-break:break-all;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:.7em;user-select:all}
+</style>
+</head>
+<body>
+<header><div class="logo">CASH OUT</div></header>
+<div class="page">
+  <h1>Ajouter un bar</h1>
+  <p>Entre le nom du bar. La page lui crée un espace séparé : ses propres liens TV, admin et vote, et son propre code admin à 6 chiffres. Les crashs d'un bar n'apparaissent jamais chez un autre.</p>
+  <form id="f">
+    <label for="bar">Nom du bar (affiché sur la TV)</label>
+    <input id="bar" required maxlength="40" placeholder="Delirium Café Angers" autocomplete="off">
+  </form>
+  <button type="submit" form="f">Créer le bar</button>
+
+  <div class="out" id="out" hidden>
+    <div class="card pin"><h2>Code admin</h2><div class="pin-val" id="pin"></div>
+      <div class="warn">Note-le maintenant : il n'est enregistré nulle part et ne peut pas être retrouvé. Donne-le seulement au responsable du bar.</div></div>
+    <div class="card tv"><h2>Lien écran TV</h2><div class="url" id="tvurl"></div><button class="copy" data-t="tvurl">Copier</button></div>
+    <div class="card adm"><h2>Lien administration</h2><div class="url" id="admurl"></div><button class="copy" data-t="admurl">Copier</button>
+      <div class="warn">Lien réservé au bar. Il demande le code admin à l'ouverture.</div></div>
+    <div class="card vote"><h2>Lien de vote du public</h2><div class="url" id="voteurl"></div><button class="copy" data-t="voteurl">Copier</button>
+      <div class="warn">Pas besoin de le diffuser : le QR code sur la TV y mène déjà. Utile pour une story Instagram.</div></div>
+    <div class="card"><h2>Tout copier d'un coup</h2><div class="summary" id="summary"></div><button class="copy" data-t="summary">Copier le tout</button>
+      <div class="warn">Colle ce bloc dans ton tableau de suivi ou dans tes notes, pour ne jamais perdre les liens du bar.</div></div>
+  </div>
+</div>
+<script>
+function rand(n, abc) {
+  var a = new Uint32Array(n), out = ''; crypto.getRandomValues(a);
+  for (var i = 0; i < n; i++) out += abc[a[i] % abc.length];
+  return out;
+}
+function sha256hex(txt) {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)).then(function(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  });
+}
+document.getElementById('f').addEventListener('submit', function(e) {
+  e.preventDefault();
+  var bar = document.getElementById('bar').value.trim(); if (!bar) return;
+  var code = rand(20, 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789');
+  var pin = rand(1, '123456789') + rand(5, '0123456789');
+  sha256hex('cashout:' + code + ':' + pin).then(function(hash) {
+    var base = location.href.split('?')[0].split('#')[0].replace(/[^\/]*$/, '');
+    var q = '?c=' + code + '&bar=' + encodeURIComponent(bar);
+    var tv = base + 'tv.html' + q, adm = base + 'admin.html' + q + '&k=' + hash, vote = base + 'vote.html' + q;
+    document.getElementById('pin').textContent = pin;
+    document.getElementById('tvurl').textContent = tv;
+    document.getElementById('admurl').textContent = adm;
+    document.getElementById('voteurl').textContent = vote;
+    document.getElementById('summary').textContent = 'CASH OUT — ' + bar + '\nCode admin : ' + pin + '\nTV : ' + tv + '\nAdmin : ' + adm + '\nVote : ' + vote;
+    document.getElementById('out').hidden = false;
+    document.getElementById('out').scrollIntoView({ behavior: 'smooth' });
+  });
+});
+document.getElementById('out').addEventListener('click', function(e) {
+  var b = e.target.closest('.copy'); if (!b) return;
+  var el = document.getElementById(b.getAttribute('data-t')), label = b.textContent;
+  var done = function() { b.textContent = 'Copié'; setTimeout(function(){ b.textContent = label; }, 1500); };
+  var sel = function() { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  if (navigator.clipboard) navigator.clipboard.writeText(el.textContent).then(done, sel); else sel();
+});
+</script>
+</body>
+</html>
